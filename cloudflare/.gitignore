@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+migration.sql
+customer-reset-codes.csv
+aki-lease-private.pem
+aki-lease-public.pem
