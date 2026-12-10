@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS aki_shop_customers (
   discord_name TEXT,
   created_at TEXT NOT NULL,
   reset_token_hash TEXT,
+  reset_expires_at TEXT,
   must_reset INTEGER NOT NULL DEFAULT 0
 );
 
