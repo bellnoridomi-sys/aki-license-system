@@ -723,7 +723,8 @@ async function route(request, env) {
   const session = await getSession(request, env);
 
   if (path === "/healthz" && method === "GET") {
-    return json({ ok: true, service: "aki-license-worker", database: "d1" });
+    await env.DB.prepare("SELECT 1 AS ready").first();
+    return json({ ok: true, service: "aki-license-worker", database: "d1", ready: true });
   }
   if (path === "/api/verify" && method === "POST") return verifyLicense(request, env);
   if (path === "/") return redirect("/store");
