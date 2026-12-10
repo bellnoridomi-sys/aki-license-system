@@ -31,10 +31,9 @@ function fromB64(value) {
 async function sha(value) {
   return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(String(value)))));
 }
-function normalizeKey(value) { return String(value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+function normalizeKey(value) { return String(value || "").trim().toUpperCase(); }
 function makeKey() {
-  const raw = randomHex(16);
-  return "AKI-" + raw.match(/.{1,4}/g).join("-");
+  return "AKI-" + randomHex(5) + "-" + randomHex(5);
 }
 function safeEqual(a, b) {
   const x = enc.encode(String(a == null ? "" : a));
