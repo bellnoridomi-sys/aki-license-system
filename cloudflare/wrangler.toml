@@ -11,4 +11,4 @@ OFFLINE_LEASE_HOURS = "72"
 [[d1_databases]]
 binding = "DB"
 database_name = "aki-license-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "a2da7d60-8dd8-40cb-ae06-0606bf0d57d2"
