@@ -382,7 +382,10 @@ async function adminDashboard(env, session, url) {
     } else if (item.activated_at) { state = "Hết hạn"; css = "bad"; }
     const duration = Number(item.duration_days) === 0 ? "Vĩnh viễn" : Number(item.duration_days) + " ngày";
     let actions = "—";
-    if (!item.revoked_at) {
+    if (item.revoked_at) {
+      actions = '<div class="actions"><form method="post" action="/admin/keys/' + item.id + '/restore">' + csrf(session) +
+        '<button class="btn" type="submit">Khôi phục key</button></form></div>';
+    } else {
       actions = '<div class="actions"><form method="post" action="/admin/keys/' + item.id + '/revoke">' + csrf(session) +
         '<button class="btn danger" type="submit">Thu hồi</button></form>';
       if (item.device_hash || item.hardware_hash) {
@@ -391,7 +394,7 @@ async function adminDashboard(env, session, url) {
       }
       if (Number(item.duration_days) !== 0) {
         actions += '<form method="post" action="/admin/keys/' + item.id + '/extend" class="actions">' + csrf(session) +
-          '<input name="days" type="number" min="1" max="3650" value="30" aria-label="Số ngày gia hạn" style="width:76px;padding:8px;border-radius:10px;background:#111;color:#fff;border:1px solid #333">' +
+          '<input name="days" type="number" min="1" max="3650" value="30" aria-label="Số ngày" style="width:76px;padding:8px;border-radius:10px;background:#111;color:#fff;border:1px solid #333">' +
           '<button class="btn" type="submit">Gia hạn</button></form>';
       }
       actions += '</div>';
@@ -444,6 +447,12 @@ async function revokeLicense(request, env, session, id) {
   const form = await formWithCsrf(request, session);
   if (!form) return html(layout("Lỗi bảo mật", '<section class="panel"><h1>Phiên không hợp lệ</h1></section>', session), 403);
   await env.DB.prepare("UPDATE licenses SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL").bind(nowIso(), id).run();
+  return redirect("/admin");
+}
+async function restoreLicense(request, env, session, id) {
+  const form = await formWithCsrf(request, session);
+  if (!form) return html(layout("Lỗi bảo mật", '<section class="panel"><h1>Phiên không hợp lệ</h1></section>', session), 403);
+  await env.DB.prepare("UPDATE licenses SET revoked_at = NULL WHERE id = ? AND revoked_at IS NOT NULL").bind(id).run();
   return redirect("/admin");
 }
 async function resetLicenseDevice(request, env, session, id) {
@@ -774,6 +783,12 @@ async function route(request, env) {
     const admin = await adminFor(request, env);
     if (!admin) return redirect("/admin/login");
     return revokeLicense(request, env, admin, Number(match[1]));
+  }
+  match = path.match(/^\\/admin\\/keys\\/(\\d+)\\/restore$/);
+  if (match && method === "POST") {
+    const admin = await adminFor(request, env);
+    if (!admin) return redirect("/admin/login");
+    return restoreLicense(request, env, admin, Number(match[1]));
   }
   match = path.match(/^\/admin\/keys\/(\d+)\/reset-device$/);
   if (match && method === "POST") {
