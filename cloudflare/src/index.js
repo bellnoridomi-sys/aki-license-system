@@ -368,12 +368,24 @@ async function adminDashboard(env, session, url) {
       state = "Đang hoạt động"; css = "good";
     } else if (item.activated_at) { state = "Hết hạn"; css = "bad"; }
     const duration = Number(item.duration_days) === 0 ? "Vĩnh viễn" : Number(item.duration_days) + " ngày";
-    const revoke = item.revoked_at ? "—" :
-      '<form method="post" action="/admin/keys/' + item.id + '/revoke">' + csrf(session) +
-      '<button class="btn danger" type="submit">Thu hồi</button></form>';
+    let actions = "—";
+    if (!item.revoked_at) {
+      actions = '<div class="actions"><form method="post" action="/admin/keys/' + item.id + '/revoke">' + csrf(session) +
+        '<button class="btn danger" type="submit">Thu hồi</button></form>';
+      if (item.device_hash || item.hardware_hash) {
+        actions += '<form method="post" action="/admin/keys/' + item.id + '/reset-device">' + csrf(session) +
+          '<button class="btn" type="submit">Reset máy</button></form>';
+      }
+      if (Number(item.duration_days) !== 0) {
+        actions += '<form method="post" action="/admin/keys/' + item.id + '/extend" class="actions">' + csrf(session) +
+          '<input name="days" type="number" min="1" max="3650" value="30" aria-label="Số ngày gia hạn" style="width:76px;padding:8px;border-radius:10px;background:#111;color:#fff;border:1px solid #333">' +
+          '<button class="btn" type="submit">Gia hạn</button></form>';
+      }
+      actions += '</div>';
+    }
     return "<tr><td>" + item.id + "</td><td>" + esc(item.key_hint) + "</td><td>" + esc(item.label || "—") +
       "</td><td>" + duration + "</td><td><span class=\"pill " + css + "\">" + state + "</span></td><td>" +
-      esc(item.expires_at || "Chưa kích hoạt") + "</td><td>" + revoke + "</td></tr>";
+      esc(item.expires_at || "Chưa kích hoạt") + "</td><td>" + actions + "</td></tr>";
   }).join("");
 
   const body = '<section class="hero"><div class="eyebrow">LICENSE CONTROL</div><h1>AKI License Manager</h1>' +
@@ -419,6 +431,34 @@ async function revokeLicense(request, env, session, id) {
   const form = await formWithCsrf(request, session);
   if (!form) return html(layout("Lỗi bảo mật", '<section class="panel"><h1>Phiên không hợp lệ</h1></section>', session), 403);
   await env.DB.prepare("UPDATE licenses SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL").bind(nowIso(), id).run();
+  return redirect("/admin");
+}
+async function resetLicenseDevice(request, env, session, id) {
+  const form = await formWithCsrf(request, session);
+  if (!form) return html(layout("Lỗi bảo mật", '<section class="panel"><h1>Phiên không hợp lệ</h1></section>', session), 403);
+  await env.DB.prepare("UPDATE licenses SET device_hash = NULL, hardware_hash = NULL WHERE id = ? AND revoked_at IS NULL").bind(id).run();
+  return redirect("/admin");
+}
+async function extendLicense(request, env, session, id) {
+  const form = await formWithCsrf(request, session);
+  if (!form) return html(layout("Lỗi bảo mật", '<section class="panel"><h1>Phiên không hợp lệ</h1></section>', session), 403);
+  const days = Number(form.get("days") || 0);
+  if (!Number.isInteger(days) || days < 1 || days > 3650) {
+    return html(layout("Thời hạn không hợp lệ", '<section class="panel"><h1>Nhập số ngày từ 1 đến 3650.</h1><a class="btn" href="/admin">Quay lại</a></section>', session), 400);
+  }
+  const item = await env.DB.prepare("SELECT * FROM licenses WHERE id = ?").bind(id).first();
+  if (!item || item.revoked_at || Number(item.duration_days) === 0) return redirect("/admin");
+  if (!item.activated_at) {
+    const totalDays = Math.min(3650, Number(item.duration_days) + days);
+    await env.DB.prepare("UPDATE licenses SET duration_days = ? WHERE id = ? AND activated_at IS NULL AND revoked_at IS NULL")
+      .bind(totalDays, id).run();
+  } else {
+    const previousExpiry = item.expires_at ? Date.parse(item.expires_at) : NaN;
+    const base = Number.isFinite(previousExpiry) && previousExpiry > Date.now() ? previousExpiry : Date.now();
+    const nextExpiry = new Date(base + days * DAY).toISOString();
+    await env.DB.prepare("UPDATE licenses SET expires_at = ? WHERE id = ? AND revoked_at IS NULL")
+      .bind(nextExpiry, id).run();
+  }
   return redirect("/admin");
 }
 async function adminOrders(env, session) {
@@ -700,6 +740,18 @@ async function route(request, env) {
     const admin = await adminFor(request, env);
     if (!admin) return redirect("/admin/login");
     return revokeLicense(request, env, admin, Number(match[1]));
+  }
+  match = path.match(/^\/admin\/keys\/(\d+)\/reset-device$/);
+  if (match && method === "POST") {
+    const admin = await adminFor(request, env);
+    if (!admin) return redirect("/admin/login");
+    return resetLicenseDevice(request, env, admin, Number(match[1]));
+  }
+  match = path.match(/^\/admin\/keys\/(\d+)\/extend$/);
+  if (match && method === "POST") {
+    const admin = await adminFor(request, env);
+    if (!admin) return redirect("/admin/login");
+    return extendLicense(request, env, admin, Number(match[1]));
   }
   if (path === "/admin/orders" && method === "GET") {
     const admin = await adminFor(request, env);
