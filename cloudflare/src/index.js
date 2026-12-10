@@ -266,6 +266,10 @@ async function verifyLicense(request, env) {
   const deviceHash = await sha(device.trim());
   const hardwareHash = hardware ? await sha(hardware.trim()) : null;
 
+  if (!item.activated_at && !hardwareHash) {
+    return json({ valid: false, message: "Bản AKI Tool cần cập nhật HWID trước khi kích hoạt key mới." }, 400);
+  }
+
   if (!item.activated_at) {
     const expiry = Number(item.duration_days) === 0
       ? null : new Date(now.getTime() + Number(item.duration_days) * DAY).toISOString();
@@ -294,8 +298,8 @@ async function verifyLicense(request, env) {
     return json({ valid: false, message: "License key đã được kích hoạt trên thiết bị khác." }, 403);
   }
   if (item.hardware_hash) {
-    if (hardwareHash && !safeEqual(item.hardware_hash, hardwareHash)) {
-      return json({ valid: false, message: "HWID không khớp với thiết bị đã đăng ký." }, 403);
+    if (!hardwareHash || !safeEqual(item.hardware_hash, hardwareHash)) {
+      return json({ valid: false, message: "HWID không khớp hoặc client chưa hỗ trợ HWID." }, 403);
     }
   } else if (hardwareHash) {
     await env.DB.prepare(
