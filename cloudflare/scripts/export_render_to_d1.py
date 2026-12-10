@@ -10,7 +10,7 @@ import hashlib
 import os
 import secrets
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -79,7 +79,7 @@ def main():
         row = dict(customer)
         row["password_hash"] = None  # old Werkzeug scrypt hashes are not verified in Workers Free
         row["reset_token_hash"] = token_hash
-        row["reset_expires_at"] = (datetime.now().astimezone() + __import__("datetime").timedelta(days=7)).isoformat()
+        row["reset_expires_at"] = (datetime.now().astimezone() + timedelta(days=7)).isoformat()
         row["must_reset"] = 1
         columns = [
             "id", "username", "password_hash", "discord_id", "discord_name",
