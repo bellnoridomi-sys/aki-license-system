@@ -367,7 +367,7 @@ async function adminDashboard(env, session, url) {
     "SELECT COUNT(*) AS total, SUM(CASE WHEN activated_at IS NULL AND revoked_at IS NULL THEN 1 ELSE 0 END) AS unused, SUM(CASE WHEN revoked_at IS NOT NULL THEN 1 ELSE 0 END) AS revoked FROM licenses"
   ).first();
   const activeResult = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM licenses WHERE activated_at IS NOT NULL AND revoked_at IS NULL AND (duration_days = 0 OR expires_at > ?)"
+    "SELECT COUNT(*) AS n FROM licenses WHERE activated_at IS NOT NULL AND revoked_at IS NULL AND (duration_days = 0 OR julianday(expires_at) > julianday(?))"
   ).bind(nowIso()).first();
 
   const rows = (result.results || []).map(function (item) {
