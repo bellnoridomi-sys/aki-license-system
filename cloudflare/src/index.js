@@ -173,7 +173,7 @@ async function formWithCsrf(request, session) {
 }
 async function passwordHash(password) {
   const salt = randomBytes(16);
-  const material = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const material = await crypto.subtle.importKey("raw", enc.encode(password), { name: "PBKDF2" }, false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
     { name: "PBKDF2", salt: salt, iterations: 120000, hash: "SHA-256" },
     material, 256
@@ -188,7 +188,7 @@ async function passwordVerify(password, stored) {
   try {
     const salt = fromB64(parts[2]);
     const expected = fromB64(parts[3]);
-    const material = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+    const material = await crypto.subtle.importKey("raw", enc.encode(password), { name: "PBKDF2" }, false, ["deriveBits"]);
     const bits = await crypto.subtle.deriveBits(
       { name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" },
       material, expected.length * 8
@@ -845,7 +845,7 @@ export default {
     try {
       return await route(request, env);
     } catch (error) {
-      console.error("AKI Worker error:", error);
+      console.error("AKI Worker error:", error && error.name ? error.name : "Error", error && error.message ? error.message : String(error), error && error.stack ? error.stack : "");
       const path = new URL(request.url).pathname;
       if (path.startsWith("/api/") || (request.headers.get("Accept") || "").includes("application/json")) {
         return json({ ok: false, valid: false, message: "AKI License API is temporarily unavailable." }, 500);
