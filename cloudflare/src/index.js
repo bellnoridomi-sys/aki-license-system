@@ -406,7 +406,7 @@ async function createLicense(request, env, session) {
   const body = '<section class="panel"><div class="eyebrow">LICENSE CREATED</div><h1>Đã tạo key</h1>' +
     '<p class="muted">Key chỉ hiện đầy đủ ở lần này. Hãy sao chép và gửi cho khách an toàn.</p>' +
     '<div class="key" id="new-key">' + esc(key) + '</div>' +
-    '<button class="btn primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\\'new-key\\').innerText).then(()=>this.innerText=\\'Đã copy\\')">Copy key</button>' +
+    '<button class="btn primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\'new-key\').innerText).then(()=>this.innerText=\'Đã copy\')">Copy key</button>' +
     '<p class="muted">Thời hạn: ' + (days === 0 ? "Vĩnh viễn" : days + " ngày từ lần kích hoạt đầu tiên") + '.</p><a class="btn" href="/admin">Về License Manager</a></section>';
   return html(layout("Key đã tạo", body, session));
 }
@@ -608,7 +608,7 @@ async function storeOrderDetail(env, session, id) {
   let details = "";
   if (order.status === "paid" && order.issued_key) {
     details = '<h3>License key của bro</h3><div class="key" id="aki-key">' + esc(order.issued_key) + '</div>' +
-      '<button class="btn primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\\'aki-key\\').innerText).then(()=>this.innerText=\\'Đã copy\\')">Copy key</button>' +
+      '<button class="btn primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\'aki-key\').innerText).then(()=>this.innerText=\'Đã copy\')">Copy key</button>' +
       '<p class="muted">Thời hạn: ' + (Number(order.duration_days) === 0 ? "Vĩnh viễn" : Number(order.duration_days) + " ngày") + ' từ lần kích hoạt đầu tiên.</p>';
   } else if (order.status === "rejected") {
     details = '<p class="muted">Đơn này đã bị từ chối. Liên hệ AKI DEV nếu cần kiểm tra lại.</p>';
@@ -619,7 +619,7 @@ async function storeOrderDetail(env, session, id) {
       '<a class="btn primary" href="' + esc(qrPage) + '" target="_blank" rel="noopener noreferrer">Mở ảnh QR thanh toán</a></div>' +
       '<div class="field"><label>Số tiền cần chuyển</label><input readonly value="' + money(order.amount_vnd) + '"></div>' +
       '<div class="field"><label>Nội dung chuyển khoản</label><input readonly id="aki-memo" value="' + esc(order.order_code) + '"></div>' +
-      '<button class="btn" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\\'aki-memo\\').value).then(()=>this.innerText=\\'Đã copy\\')">Copy nội dung</button>';
+      '<button class="btn" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\'aki-memo\').value).then(()=>this.innerText=\'Đã copy\')">Copy nội dung</button>';
     if (order.status === "pending") {
       details += '<form method="post" action="/store/orders/' + order.id + '/report">' + csrf(session) +
         field("Mã giao dịch / ghi chú (không bắt buộc)", "payment_ref", "text", 'maxlength="120"') +
@@ -650,8 +650,8 @@ async function storeAccount(env, session) {
   const rows = (result.results || []).map(function (order) {
     return '<article class="card"><h3>' + (Number(order.duration_days) === 0 ? "Vĩnh viễn" : Number(order.duration_days) + " ngày") +
       '</h3><p class="muted">Đơn ' + esc(order.order_code) + ' · ' + money(order.amount_vnd) + '</p><div class="key" id="key-' +
-      order.id + '">' + esc(order.issued_key || "") + '</div><button class="btn primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\\'key-' +
-      order.id + '\\').innerText).then(()=>this.innerText=\\'Đã copy\\')">Copy key</button></article>';
+      order.id + '">' + esc(order.issued_key || "") + '</div><button class="btn primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\'key-' +
+      order.id + '\').innerText).then(()=>this.innerText=\'Đã copy\')">Copy key</button></article>';
   }).join("");
   const body = '<section class="panel"><div class="eyebrow">MY AKI ACCOUNT</div><h1>' + esc(customer.username) + '</h1>' +
     '<p class="muted">License đã mua được lưu ở đây sau khi admin xác nhận thanh toán.</p><h2>License của tôi</h2><div class="grid">' +
@@ -687,7 +687,7 @@ async function route(request, env) {
     if (!admin) return redirect("/admin/login");
     return createLicense(request, env, admin);
   }
-  let match = path.match(/^\\/admin\\/keys\\/(\\d+)\\/revoke$/);
+  let match = path.match(/^\/admin\/keys\/(\d+)\/revoke$/);
   if (match && method === "POST") {
     const admin = await adminFor(request, env);
     if (!admin) return redirect("/admin/login");
@@ -698,7 +698,7 @@ async function route(request, env) {
     if (!admin) return redirect("/admin/login");
     return adminOrders(env, admin);
   }
-  match = path.match(/^\\/admin\\/orders\\/(\\d+)\\/action$/);
+  match = path.match(/^\/admin\/orders\/(\d+)\/action$/);
   if (match && method === "POST") {
     const admin = await adminFor(request, env);
     if (!admin) return redirect("/admin/login");
@@ -732,9 +732,9 @@ async function route(request, env) {
     if (!session || session.role !== "customer") return redirect("/store/login");
     return storeAccount(env, session);
   }
-  match = path.match(/^\\/store\\/orders\\/(\\d+)$/);
+  match = path.match(/^\/store\/orders\/(\d+)$/);
   if (match && method === "GET") return storeOrderDetail(env, session, Number(match[1]));
-  match = path.match(/^\\/store\\/orders\\/(\\d+)\\/report$/);
+  match = path.match(/^\/store\/orders\/(\d+)\/report$/);
   if (match && method === "POST") return storeReport(request, env, session, Number(match[1]));
 
   return html(layout("Không tìm thấy", '<section class="panel"><h1>404 · Không tìm thấy trang</h1><a class="btn" href="/">Về trang chính</a></section>', session), 404);
