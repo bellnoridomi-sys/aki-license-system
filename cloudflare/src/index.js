@@ -219,6 +219,7 @@ async function createLease(item, deviceHash, hardwareHash, env, now) {
   const payload = {
     version: 1,
     license_id: Number(item.id),
+    key_hash: item.key_hash,
     device_hash: deviceHash,
     hardware_hash: hardwareHash || null,
     issued_at: now.toISOString(),
