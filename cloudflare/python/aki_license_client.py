@@ -17,7 +17,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-API_URL = "https://YOUR-WORKER.workers.dev/api/verify"
+API_URL = "https://aki-license-worker.aki-license-api.workers.dev/api/verify"
 PUBLIC_KEY_B64 = "PASTE_AKI_ED25519_PUBLIC_KEY_B64_HERE"
 OFFLINE_LEASE_HOURS = 72
 
