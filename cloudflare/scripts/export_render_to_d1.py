@@ -45,7 +45,10 @@ def source_dsn():
     parsed = urlsplit(dsn)
     query = dict(parse_qsl(parsed.query, keep_blank_values=True))
     query.setdefault("sslmode", "require")
-    return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(query), parsed.fragment))
+    scheme = "postgresql" if parsed.scheme == "postgres" else parsed.scheme
+    if scheme == "postgresql+psycopg":
+        scheme = "postgresql"
+    return urlunsplit((scheme, parsed.netloc, parsed.path, urlencode(query), parsed.fragment))
 
 
 def get_rows(conn, table):
@@ -108,16 +111,12 @@ def main():
     statements = [
         "-- AKI License one-time Render -> Cloudflare D1 migration.",
         "-- Apply schema.sql first. Keep this file private; it contains issued license keys.",
-        "PRAGMA foreign_keys = OFF;",
-        "BEGIN TRANSACTION;",
         "DELETE FROM aki_shop_orders;",
         "DELETE FROM aki_shop_customers;",
         "DELETE FROM licenses;",
         *license_sql,
         *customer_sql,
         *order_sql,
-        "COMMIT;",
-        "PRAGMA foreign_keys = ON;",
         "PRAGMA foreign_key_check;",
     ]
     SQL_PATH.write_text("\n".join(statements) + "\n", encoding="utf-8")
