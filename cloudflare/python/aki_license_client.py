@@ -11,7 +11,6 @@ import hashlib
 import json
 import os
 import platform
-import re
 import sys
 import urllib.error
 import urllib.request
@@ -102,7 +101,7 @@ def _parse_time(value: str) -> datetime:
 
 def _check_lease(token: str, license_key: str, device_id: str, hardware_id: str, cache: dict) -> dict:
     lease = _verify_signed_lease(token)
-    normalized_key = re.sub(r"[^A-Z0-9]", "", license_key.strip().upper())
+    normalized_key = license_key.strip().upper()
     key_hash = hashlib.sha256(normalized_key.encode("utf-8")).hexdigest()
     if lease.get("key_hash") != key_hash:
         raise ValueError("Offline lease does not match the entered license key.")
