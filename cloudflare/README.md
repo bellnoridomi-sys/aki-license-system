@@ -110,7 +110,7 @@ A copied lease cannot be used on another machine because the signed payload is b
 
 - Keep the Render API and database alive while testing Cloudflare.
 - Update customer tools to the new Worker URL only after health, admin login, storefront, imported orders, and API verification pass.
-- Existing Python clients that send only key + device_id remain compatible online. HWID binding and offline leases require the updated client.
+- Previously activated legacy licenses with no hardware_hash can still verify online using key + device_id. New key activation requires the updated HWID-aware client; once a license is hardware-bound, clients must send hardware_id. The signed offline lease also requires the updated client.
 - Existing activated licenses keep their original device_hash. The first updated client using that same device ID binds hardware_hash.
 - The Admin license list includes extend and Reset máy actions. Reset máy clears only the device/HWID binding; it does not restart the license timer. The next activation request binds the new device.
 - If Windows is reinstalled or MachineGuid changes, HWID may change and require the admin-side Reset máy action. Do not delete Render until this migration has been validated.
