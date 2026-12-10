@@ -278,6 +278,11 @@ async function verifyLicense(request, env) {
     return json({ valid: false, message: "License key đã được kích hoạt trên thiết bị khác." }, 403);
   }
 
+  if (!item.device_hash) {
+    await env.DB.prepare("UPDATE licenses SET device_hash = ?, hardware_hash = COALESCE(hardware_hash, ?) WHERE id = ? AND device_hash IS NULL")
+      .bind(deviceHash, hardwareHash, item.id).run();
+    item = await env.DB.prepare("SELECT * FROM licenses WHERE id = ?").bind(item.id).first();
+  }
   if (item.hardware_hash) {
     if (hardwareHash && !safeEqual(item.hardware_hash, hardwareHash)) {
       return json({ valid: false, message: "HWID không khớp với thiết bị đã đăng ký." }, 403);
@@ -540,10 +545,12 @@ async function storeLogin(request, env) {
 }
 async function storeResetPassword(request, env, url) {
   if (request.method === "GET") {
+    const username = url.searchParams.get("u") || "";
+    const token = url.searchParams.get("token") || "";
     const body = '<section class="panel"><div class="eyebrow">ACCOUNT RECOVERY</div><h1>Đặt lại mật khẩu</h1>' +
-      '<p class="muted">Mã reset chỉ dùng một lần.</p><form method="post" action="/store/reset-password">' +
-      field("Tên tài khoản", "username", "text", 'autocomplete="username" required') +
-      field("Mã reset", "token", "text", 'autocomplete="off" required') +
+      '<p class="muted">Mã reset chỉ dùng một lần và hết hạn sau 7 ngày.</p><form method="post" action="/store/reset-password">' +
+      '<div class="field"><label for="username">Tên tài khoản</label><input id="username" name="username" value="' + esc(username) + '" autocomplete="username" required></div>' +
+      '<div class="field"><label for="token">Mã reset</label><input id="token" name="token" value="' + esc(token) + '" autocomplete="off" required></div>' +
       field("Mật khẩu mới", "password", "password", 'minlength="8" autocomplete="new-password" required') +
       '<button class="btn primary" type="submit">Lưu mật khẩu mới</button></form></section>';
     return html(layout("Đặt lại mật khẩu", body));
@@ -555,13 +562,14 @@ async function storeResetPassword(request, env, url) {
   if (!token || password.length < 8 || password.length > 128) {
     return html(layout("Thông tin không hợp lệ", '<section class="panel"><h1>Mã reset hoặc mật khẩu không hợp lệ</h1></section>'), 400);
   }
-  const customer = await env.DB.prepare("SELECT id, reset_token_hash, must_reset FROM aki_shop_customers WHERE username = ? COLLATE NOCASE").bind(username).first();
+  const customer = await env.DB.prepare("SELECT id, reset_token_hash, reset_expires_at, must_reset FROM aki_shop_customers WHERE username = ? COLLATE NOCASE").bind(username).first();
   if (!customer || !Number(customer.must_reset) || !customer.reset_token_hash ||
+      !customer.reset_expires_at || Date.parse(customer.reset_expires_at) <= Date.now() ||
       !safeEqual(customer.reset_token_hash, await sha(token))) {
     return html(layout("Mã reset không hợp lệ", '<section class="panel"><h1>Mã reset đã dùng hoặc không hợp lệ</h1><p class="muted">Liên hệ AKI để được cấp mã mới.</p></section>'), 403);
   }
   await env.DB.prepare(
-    "UPDATE aki_shop_customers SET password_hash = ?, reset_token_hash = NULL, must_reset = 0 WHERE id = ? AND must_reset = 1"
+    "UPDATE aki_shop_customers SET password_hash = ?, reset_token_hash = NULL, reset_expires_at = NULL, must_reset = 0 WHERE id = ? AND must_reset = 1"
   ).bind(await passwordHash(password), customer.id).run();
   return redirect("/store/account", await sessionCookie({ role: "customer", sub: customer.id }, env));
 }
