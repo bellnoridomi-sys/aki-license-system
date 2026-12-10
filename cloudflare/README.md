@@ -100,7 +100,7 @@ Install the client dependency:
 
     py -m pip install cryptography
 
-Import the helper into your AKI program and call aki_license_guard() before starting the protected features. Keep the existing APPDATA/AKI/device.id file; the new client reuses it so existing activated licenses retain their device binding. It additionally reads the Windows MachineGuid to bind HWID.
+Import the helper into your AKI program and call aki_license_guard() before starting the protected features. The sample helper stores its device ID at APPDATA/AKI/device.id, but this is a template convention and has not yet been confirmed as the path used by every older AKI client. To preserve an already-activated key, the final integration must reuse the exact device_id generation and storage logic from the current Python tool; do not delete or replace its existing device identifier. The updated client additionally reads the Windows MachineGuid to bind HWID.
 
 The client saves a signed lease in APPDATA/AKI/license.lease.json. When the API is unavailable, it can verify the signed lease locally for up to 72 hours, never beyond the license expiry. If the API returns a definitive denial (revoked, expired, wrong device, or wrong HWID), the client blocks immediately rather than using its cached lease.
 
