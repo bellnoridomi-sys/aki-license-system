@@ -12,7 +12,7 @@ The verification request continues to accept the existing fields:
 
     {"key": "AKI-...", "device_id": "stable-device-id"}
 
-Updated clients should also send hardware_id. The first successful activation binds the stable device ID and the Windows MachineGuid-derived HWID. The Worker returns a signed Ed25519 lease for offline fallback.
+Updated clients should also send hardware_id. The first successful activation binds the stable device ID and the Windows MachineGuid-derived HWID. The Worker returns a signed Ed25519 lease for offline fallback. The current Admin page generates online keys in D1; the separate private offline license-issuing generator is not part of this first migration scaffold. Offline mode means using a previously online-verified signed lease for up to 72 hours, not creating or activating a brand-new key while disconnected. New key issuance, first activation, renewal, and revocation still require the API/D1.
 
 ## 1. Create a D1 database and Worker
 
