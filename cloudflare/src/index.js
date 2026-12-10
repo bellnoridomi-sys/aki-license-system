@@ -784,7 +784,7 @@ async function route(request, env) {
     if (!admin) return redirect("/admin/login");
     return revokeLicense(request, env, admin, Number(match[1]));
   }
-  match = path.match(/^\\/admin\\/keys\\/(\\d+)\\/restore$/);
+  match = path.match(/^\/admin\/keys\/(\d+)\/restore$/);
   if (match && method === "POST") {
     const admin = await adminFor(request, env);
     if (!admin) return redirect("/admin/login");
