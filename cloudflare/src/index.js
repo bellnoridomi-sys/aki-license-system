@@ -274,14 +274,23 @@ async function verifyLicense(request, env) {
     item = await env.DB.prepare("SELECT * FROM licenses WHERE id = ?").bind(item.id).first();
   }
 
-  if (!item.device_hash || !safeEqual(item.device_hash, deviceHash)) {
-    return json({ valid: false, message: "License key đã được kích hoạt trên thiết bị khác." }, 403);
-  }
-
   if (!item.device_hash) {
     await env.DB.prepare("UPDATE licenses SET device_hash = ?, hardware_hash = COALESCE(hardware_hash, ?) WHERE id = ? AND device_hash IS NULL")
       .bind(deviceHash, hardwareHash, item.id).run();
     item = await env.DB.prepare("SELECT * FROM licenses WHERE id = ?").bind(item.id).first();
+  }
+
+  if (item.device_hash && !safeEqual(item.device_hash, deviceHash)) {
+    if (item.hardware_hash && hardwareHash && safeEqual(item.hardware_hash, hardwareHash)) {
+      await env.DB.prepare("UPDATE licenses SET device_hash = ? WHERE id = ? AND hardware_hash = ?")
+        .bind(deviceHash, item.id, hardwareHash).run();
+      item = await env.DB.prepare("SELECT * FROM licenses WHERE id = ?").bind(item.id).first();
+    } else {
+      return json({ valid: false, message: "License key đã được kích hoạt trên thiết bị khác." }, 403);
+    }
+  }
+  if (!item.device_hash || !safeEqual(item.device_hash, deviceHash)) {
+    return json({ valid: false, message: "License key đã được kích hoạt trên thiết bị khác." }, 403);
   }
   if (item.hardware_hash) {
     if (hardwareHash && !safeEqual(item.hardware_hash, hardwareHash)) {
