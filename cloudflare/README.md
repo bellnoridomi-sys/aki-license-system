@@ -17,7 +17,7 @@ Updated clients should also send hardware_id. The first successful activation bi
 ## 1. Create a D1 database and Worker
 
 1. Sign in to the Cloudflare dashboard.
-2. Create a D1 database named aki-license-db.
+2. Create a D1 database named aki-license-db (or run npx wrangler d1 create aki-license-db after Wrangler login).
 3. Copy its database ID.
 4. Replace REPLACE_WITH_D1_DATABASE_ID in wrangler.toml with that ID.
 5. Open a terminal in this cloudflare folder and run:
@@ -112,5 +112,6 @@ A copied lease cannot be used on another machine because the signed payload is b
 - Update customer tools to the new Worker URL only after health, admin login, storefront, imported orders, and API verification pass.
 - Existing Python clients that send only key + device_id remain compatible online. HWID binding and offline leases require the updated client.
 - Existing activated licenses keep their original device_hash. The first updated client using that same device ID binds hardware_hash.
-- If Windows is reinstalled or MachineGuid changes, HWID may change and require an admin-side device reset. Do not delete Render until this migration has been validated.
+- The Admin license list includes extend and Reset máy actions. Reset máy clears only the device/HWID binding; it does not restart the license timer. The next activation request binds the new device.
+- If Windows is reinstalled or MachineGuid changes, HWID may change and require the admin-side Reset máy action. Do not delete Render until this migration has been validated.
 - Cloudflare Workers Free is not an unlimited SLA: it has a daily request and CPU allowance, and D1 has daily row-read/write and storage limits. Review the official plan limits if usage grows.
