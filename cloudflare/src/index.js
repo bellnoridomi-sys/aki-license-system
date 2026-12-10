@@ -176,10 +176,10 @@ async function passwordHash(password) {
   const salt = randomBytes(16);
   const material = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: salt, iterations: 210000, hash: "SHA-256" },
+    { name: "PBKDF2", salt: salt, iterations: 120000, hash: "SHA-256" },
     material, 256
   );
-  return "pbkdf2_sha256$210000$" + b64url(salt) + "$" + b64url(new Uint8Array(bits));
+  return "pbkdf2_sha256$120000$" + b64url(salt) + "$" + b64url(new Uint8Array(bits));
 }
 async function passwordVerify(password, stored) {
   const parts = String(stored || "").split("$");
