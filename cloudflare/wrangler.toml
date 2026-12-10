@@ -1,0 +1,14 @@
+name = "aki-license-worker"
+main = "src/index.js"
+compatibility_date = "2026-12-10"
+workers_dev = true
+
+[vars]
+APP_NAME = "AKI License"
+PAYMENT_QR_PAGE_URL = "https://ibb.co/Ps7bJrJ8"
+OFFLINE_LEASE_HOURS = "72"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "aki-license-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
