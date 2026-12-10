@@ -529,14 +529,34 @@ async function adminOrderAction(request, env, session, id) {
 async function adminCustomers(env, session) {
   const result = await env.DB.prepare("SELECT id, username, discord_id, created_at, must_reset FROM aki_shop_customers ORDER BY created_at DESC").all();
   const rows = (result.results || []).map(function (c) {
+    const resetForm = '<form method="post" action="/admin/customers/' + c.id + '/reset">' + csrf(session) +
+      '<button class="btn" type="submit">Tạo link reset</button></form>';
     return "<tr><td>" + c.id + "</td><td>" + esc(c.username) + "</td><td>" + esc(c.discord_id || "—") +
       "</td><td>" + esc(c.created_at) + '</td><td><span class="pill ' + (Number(c.must_reset) ? "wait" : "good") + '">' +
-      (Number(c.must_reset) ? "Cần đặt lại mật khẩu" : "Hoạt động") + "</span></td></tr>";
+      (Number(c.must_reset) ? "Cần đặt lại mật khẩu" : "Hoạt động") + "</span></td><td>" + resetForm + "</td></tr>";
   }).join("");
-  const body = '<section class="hero"><div class="eyebrow">CUSTOMERS</div><h1>Tài khoản khách</h1><p class="muted">Tài khoản chuyển từ Render yêu cầu đặt lại mật khẩu một lần; đơn và license cũ vẫn được giữ.</p></section>' +
-    '<section class="panel"><div class="table-wrap"><table><thead><tr><th>ID</th><th>Tên tài khoản</th><th>Discord</th><th>Ngày tạo</th><th>Trạng thái</th></tr></thead><tbody>' +
-    (rows || '<tr><td colspan="5">Chưa có tài khoản.</td></tr>') + '</tbody></table></div></section>';
+  const body = '<section class="hero"><div class="eyebrow">CUSTOMERS</div><h1>Tài khoản khách</h1><p class="muted">Có thể tạo lại link reset dùng một lần cho khách. Đơn và license cũ vẫn được giữ.</p></section>' +
+    '<section class="panel"><div class="table-wrap"><table><thead><tr><th>ID</th><th>Tên tài khoản</th><th>Discord</th><th>Ngày tạo</th><th>Trạng thái</th><th></th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="6">Chưa có tài khoản.</td></tr>') + '</tbody></table></div></section>';
   return html(layout("Khách hàng", body, session));
+}
+async function issueCustomerReset(request, env, session, id, origin) {
+  const form = await formWithCsrf(request, session);
+  if (!form) return html(layout("Lỗi bảo mật", '<section class="panel"><h1>Phiên không hợp lệ</h1></section>', session), 403);
+  const customer = await env.DB.prepare("SELECT id, username FROM aki_shop_customers WHERE id = ?").bind(id).first();
+  if (!customer) return html(layout("Không tìm thấy khách", '<section class="panel"><h1>Tài khoản không tồn tại.</h1></section>', session), 404);
+  const token = b64url(randomBytes(32));
+  const expires = new Date(Date.now() + 7 * DAY).toISOString();
+  await env.DB.prepare(
+    "UPDATE aki_shop_customers SET password_hash = NULL, must_reset = 1, reset_token_hash = ?, reset_expires_at = ? WHERE id = ?"
+  ).bind(await sha(token), expires, id).run();
+  const link = origin + "/store/reset-password?u=" + encodeURIComponent(customer.username) + "&token=" + encodeURIComponent(token);
+  const body = '<section class="panel"><div class="eyebrow">ACCOUNT RECOVERY</div><h1>Đã tạo link reset</h1>' +
+    '<p class="muted">Gửi riêng link này cho ' + esc(customer.username) + '. Link chỉ dùng một lần và hết hạn sau 7 ngày.</p>' +
+    '<div class="key" id="reset-link">' + esc(link) + '</div>' +
+    '<button class="btn primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById(\'reset-link\').innerText).then(()=>this.innerText=\'Đã copy\')">Copy link</button>' +
+    '<p style="margin-top:20px"><a class="btn" href="/admin/customers">Về khách hàng</a></p></section>';
+  return html(layout("Link reset đã tạo", body, session));
 }
 async function storeHome(env, session) {
   const cards = Object.keys(PLANS).map(function (code) {
@@ -779,6 +799,12 @@ async function route(request, env) {
     const admin = await adminFor(request, env);
     if (!admin) return redirect("/admin/login");
     return adminCustomers(env, admin);
+  }
+  match = path.match(/^\/admin\/customers\/(\d+)\/reset$/);
+  if (match && method === "POST") {
+    const admin = await adminFor(request, env);
+    if (!admin) return redirect("/admin/login");
+    return issueCustomerReset(request, env, admin, Number(match[1]), url.origin);
   }
 
   if (path === "/store" && method === "GET") return storeHome(env, session);
