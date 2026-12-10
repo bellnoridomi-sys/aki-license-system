@@ -46,3 +46,8 @@ Open `http://127.0.0.1:10000/admin/login`.
 - Make the repository Private in GitHub Settings if you prefer to restrict source visibility.
 - The local device ID file can be copied by a determined user; this is a basic one-device binding, not hardware attestation.
 - Client-side Python cannot be made impossible to reverse engineer. Server-side verification protects the key-generation secret, but cannot stop a skilled attacker from patching their local program.
+
+
+## Cloudflare migration (new target)
+
+A Cloudflare Workers + D1 implementation is being prepared in `cloudflare/`. It keeps the existing `/store`, `/admin/orders`, and `/api/verify` paths, adds HWID binding and signed offline leases, and includes a Render-to-D1 export script. The Worker is not live until a Cloudflare D1 database ID and account secrets have been configured and `wrangler deploy` has been run. Follow `cloudflare/README.md` for the deployment and data migration steps. Keep the Render database until Cloudflare has been verified; the current Render Free Postgres instance is scheduled to expire on December 26, 2026.
