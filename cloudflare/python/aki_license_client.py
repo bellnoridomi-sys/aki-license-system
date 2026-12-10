@@ -200,7 +200,7 @@ def verify_aki_license() -> bool:
 
     except urllib.error.HTTPError as exc:
         # 4xx responses are definitive key/device/expiry denials. 5xx may be transient.
-        if 400 <= exc.code < 500:
+        if 400 <= exc.code < 500 and exc.code not in (408, 425, 429):
             try:
                 message = json.loads(exc.read().decode("utf-8")).get("message", "License verification failed.")
             except Exception:
