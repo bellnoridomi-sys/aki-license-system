@@ -1,5 +1,7 @@
 # AKI License — Cloudflare Workers + D1
 
+> **Cloudflare deployment:** Worker uploaded as `aki-license-worker`; public endpoint is `https://aki-license-worker.aki-license-api.workers.dev`. The D1 database and schema are provisioned. Before production cutover, set Worker secrets, import the Render data, and verify the Python client's legacy device-ID compatibility.
+
 This folder contains the Cloudflare replacement for the current Render Flask/PostgreSQL service. The Worker preserves the existing storefront, admin review workflow, and public verification endpoint.
 
 ## Routes kept compatible
