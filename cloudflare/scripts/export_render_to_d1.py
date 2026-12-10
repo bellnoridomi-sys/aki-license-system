@@ -79,10 +79,11 @@ def main():
         row = dict(customer)
         row["password_hash"] = None  # old Werkzeug scrypt hashes are not verified in Workers Free
         row["reset_token_hash"] = token_hash
+        row["reset_expires_at"] = (datetime.now().astimezone() + __import__("datetime").timedelta(days=7)).isoformat()
         row["must_reset"] = 1
         columns = [
             "id", "username", "password_hash", "discord_id", "discord_name",
-            "created_at", "reset_token_hash", "must_reset"
+            "created_at", "reset_token_hash", "reset_expires_at", "must_reset"
         ]
         customer_sql.append(insert_sql("aki_shop_customers", columns, row))
         reset_rows.append((customer["username"], token))
