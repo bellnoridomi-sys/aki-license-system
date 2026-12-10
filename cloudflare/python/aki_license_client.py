@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -99,8 +100,12 @@ def _parse_time(value: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
-def _check_lease(token: str, device_id: str, hardware_id: str, cache: dict) -> dict:
+def _check_lease(token: str, license_key: str, device_id: str, hardware_id: str, cache: dict) -> dict:
     lease = _verify_signed_lease(token)
+    normalized_key = re.sub(r"[^A-Z0-9]", "", license_key.strip().upper())
+    key_hash = hashlib.sha256(normalized_key.encode("utf-8")).hexdigest()
+    if lease.get("key_hash") != key_hash:
+        raise ValueError("Offline lease does not match the entered license key.")
     device_hash = hashlib.sha256(device_id.encode("utf-8")).hexdigest()
     hardware_hash = hashlib.sha256(hardware_id.encode("utf-8")).hexdigest()
 
@@ -185,7 +190,7 @@ def verify_aki_license() -> bool:
         lease_token = result.get("lease_token")
         if not lease_token:
             raise RuntimeError("API verified the key but did not return a signed offline lease.")
-        lease = _check_lease(lease_token, device_id, hardware_id, cache)
+        lease = _check_lease(lease_token, key, device_id, hardware_id, cache)
         cache["last_seen_utc"] = _utc_now().isoformat()
         _write_cache(cache)
         (_data_dir() / "license.key").write_text(key, encoding="utf-8")
@@ -211,7 +216,7 @@ def verify_aki_license() -> bool:
         token = cache.get("lease_token")
         if not token:
             raise RuntimeError("AKI API is unreachable and no offline lease is stored.")
-        lease = _check_lease(token, device_id, hardware_id, cache)
+        lease = _check_lease(token, key, device_id, hardware_id, cache)
         _write_cache(cache)
         print("[AKI] API unavailable; verified using the signed offline lease.")
         print("[AKI] Offline access ends:", lease["offline_until"])
